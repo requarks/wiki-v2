@@ -6,9 +6,12 @@ If you find such vulnerability, it's important to disclose it in a quick and sec
 
 ## Supported Versions
 
+> [!WARNING]
+> We no longer accept submissions for the 2.x branch. Please use the newer [3.x branch](https://github.com/requarks/wiki) instead.
+
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.x.x   | :white_check_mark: |
+| 2.x.x   | :x:                |
 | 1.x.x   | :x:                |
 
 ## Reporting a Vulnerability
