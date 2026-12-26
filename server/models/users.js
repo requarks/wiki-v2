@@ -414,8 +414,12 @@ module.exports = class User extends Model {
     return new Promise((resolve, reject) => {
       context.req.login(user, { session: false }, async errc => {
         if (errc) { return reject(errc) }
-        const jwtToken = await WIKI.models.users.refreshToken(user)
-        resolve({ jwt: jwtToken.token, redirect })
+        try {
+          const jwtToken = await WIKI.models.users.refreshToken(user)
+          resolve({ jwt: jwtToken.token, redirect })
+        } catch (err) {
+          reject(err)
+        }
       })
     })
   }
@@ -432,12 +436,14 @@ module.exports = class User extends Model {
         WIKI.logger.warn(`Failed to refresh token for user ${user}: Not found.`)
         throw new WIKI.Error.AuthGenericError()
       }
-      if (!user.isActive) {
-        WIKI.logger.warn(`Failed to refresh token for user ${user}: Inactive.`)
-        throw new WIKI.Error.AuthAccountBanned()
-      }
     } else if (_.isNil(user.groups)) {
       user.groups = await user.$relatedQuery('groups').select('groups.id', 'permissions')
+    }
+
+    // Never issue a token for a deactivated account, no matter how the user was provided
+    if (!user.isActive) {
+      WIKI.logger.warn(`Failed to refresh token for user ${user.id}: Inactive.`)
+      throw new WIKI.Error.AuthAccountBanned()
     }
 
     // Update Last Login Date
@@ -484,6 +490,8 @@ module.exports = class User extends Model {
         if (user.verifyTFA(securityCode)) {
           if (setup) {
             await user.enableTFA()
+            // The setup token is kept on failed attempts, but must not be reusable once setup is complete
+            await WIKI.models.userKeys.destroyToken({ token: continuationToken })
           }
           return WIKI.models.users.afterLoginChecks(user, context, { skipTFA: true })
         } else {
@@ -519,8 +527,12 @@ module.exports = class User extends Model {
       return new Promise((resolve, reject) => {
         context.req.logIn(usr, { session: false }, async err => {
           if (err) { return reject(err) }
-          const jwtToken = await WIKI.models.users.refreshToken(usr)
-          resolve({ jwt: jwtToken.token })
+          try {
+            const jwtToken = await WIKI.models.users.refreshToken(usr)
+            resolve({ jwt: jwtToken.token })
+          } catch (err) {
+            reject(err)
+          }
         })
       })
     } else {
