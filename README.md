@@ -1,3 +1,8 @@
+> [!WARNING]
+> You are viewing the older 2.x version of Wiki.js. Consider the newer [Wiki.js 3.x version](https://github.com/requarks/wiki) instead.
+
+---
+
 <div align="center">
 
 <picture>
