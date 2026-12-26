@@ -166,12 +166,6 @@ module.exports = class User extends Model {
     const provider = _.get(WIKI.auth.strategies, providerKey, {})
     provider.info = _.find(WIKI.data.authentication, ['key', provider.stategyKey])
 
-    // Find existing user
-    let user = await WIKI.models.users.query().findOne({
-      providerId: _.toString(profile.id),
-      providerKey
-    })
-
     // Parse email
     let primaryEmail = ''
     if (_.isArray(profile.emails)) {
@@ -190,16 +184,30 @@ module.exports = class User extends Model {
     }
     primaryEmail = _.toLower(primaryEmail)
 
+    // Find existing user
+    // -> Some databases ignore case and accents, so the results can include look-alikes of the
+    //    provider ID. A difference in case only is tolerated if the email address is the same, as
+    //    some providers return the username as typed by the user.
+    const providerId = _.toString(profile.id)
+    const matchingUsers = await WIKI.models.users.query().where({
+      providerId,
+      providerKey
+    })
+    let user = _.find(matchingUsers, ['providerId', providerId]) || _.find(matchingUsers, usr => {
+      return _.toLower(usr.providerId) === _.toLower(providerId) && _.toLower(usr.email) === primaryEmail
+    })
+
     // Find pending social user
     if (!user) {
-      user = await WIKI.models.users.query().findOne({
+      const pendingUsers = await WIKI.models.users.query().where({
         email: primaryEmail,
         providerId: null,
         providerKey
       })
+      user = _.find(pendingUsers, usr => _.toLower(usr.email) === primaryEmail)
       if (user) {
         user = await user.$query().patchAndFetch({
-          providerId: _.toString(profile.id)
+          providerId
         })
       }
     }
@@ -260,7 +268,7 @@ module.exports = class User extends Model {
       // Create account
       user = await WIKI.models.users.query().insertAndFetch({
         providerKey: providerKey,
-        providerId: _.toString(profile.id),
+        providerId,
         email: primaryEmail,
         name: displayName,
         pictureUrl: pictureUrl,
@@ -542,7 +550,8 @@ module.exports = class User extends Model {
 
     await WIKI.mail.send({
       template: 'accountResetPwd',
-      to: email,
+      // Always use the address on file, as the DB can match a look-alike of the typed address
+      to: usr.email,
       subject: `Password Reset Request`,
       data: {
         preheadertext: `A password reset was requested for ${WIKI.config.title}`,

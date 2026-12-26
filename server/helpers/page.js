@@ -66,6 +66,24 @@ module.exports = {
     return pathObj
   },
   /**
+   * Get the arguments to evaluate page rules with
+   *
+   * Some databases ignore case, accents or trailing spaces when comparing strings,
+   * so the requested path can differ from the path of the page that was loaded.
+   * Page rules must always be evaluated against the latter.
+   *
+   * @param {Object} pageArgs Requested page, from parsePath()
+   * @param {Object} page Page loaded from the DB / cache, if any
+   * @returns {Object} Page arguments for WIKI.auth.checkAccess() / getEffectivePermissions()
+   */
+  getPageRuleArgs(pageArgs, page) {
+    return {
+      ...pageArgs,
+      ...page && { path: page.path, locale: page.localeCode },
+      tags: _.get(page, 'tags', [])
+    }
+  },
+  /**
    * Generate unique hash from page
    */
   generateHash(opts) {

@@ -193,6 +193,10 @@ module.exports = {
     message: 'Destination page path already exists.',
     code: 6006
   }),
+  PagePathSpellingConflict: CustomError('PagePathSpellingConflict', {
+    message: 'This page path conflicts with an existing path that is spelled differently (e.g. uppercase / lowercase letters or accents).',
+    code: 6014
+  }),
   PageRestoreForbidden: CustomError('PageRestoreForbidden', {
     message: 'You are not authorized to restore this page version.',
     code: 6011

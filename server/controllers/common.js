@@ -71,15 +71,15 @@ router.get(['/d', '/d/*'], async (req, res, next) => {
     isPrivate: false
   })
 
-  pageArgs.tags = _.get(page, 'tags', [])
+  const ruleArgs = pageHelper.getPageRuleArgs(pageArgs, page)
 
   if (versionId > 0) {
-    if (!WIKI.auth.checkAccess(req.user, ['read:history'], pageArgs)) {
+    if (!WIKI.auth.checkAccess(req.user, ['read:history'], ruleArgs)) {
       _.set(res.locals, 'pageMeta.title', 'Unauthorized')
       return res.status(403).render('unauthorized', { action: 'downloadVersion' })
     }
   } else {
-    if (!WIKI.auth.checkAccess(req.user, ['read:source'], pageArgs)) {
+    if (!WIKI.auth.checkAccess(req.user, ['read:source'], ruleArgs)) {
       _.set(res.locals, 'pageMeta.title', 'Unauthorized')
       return res.status(403).render('unauthorized', { action: 'download' })
     }
@@ -128,10 +128,10 @@ router.get(['/e', '/e/*'], async (req, res, next) => {
     isPrivate: false
   })
 
-  pageArgs.tags = _.get(page, 'tags', [])
+  const ruleArgs = pageHelper.getPageRuleArgs(pageArgs, page)
 
   // -> Effective Permissions
-  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, pageArgs)
+  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, ruleArgs)
 
   const injectCode = {
     css: WIKI.config.theming.injectCSS,
@@ -220,7 +220,7 @@ router.get(['/e', '/e/*'], async (req, res, next) => {
           _.set(res.locals, 'pageMeta.title', 'Page Not Found')
           return res.status(404).render('notfound', { action: 'template' })
         }
-        if (!WIKI.auth.checkAccess(req.user, ['read:source'], { path: pageOriginal.path, locale: pageOriginal.locale })) {
+        if (!WIKI.auth.checkAccess(req.user, ['read:source'], { path: pageOriginal.path, locale: pageOriginal.localeCode })) {
           _.set(res.locals, 'pageMeta.title', 'Unauthorized')
           return res.status(403).render('unauthorized', { action: 'source' })
         }
@@ -262,9 +262,9 @@ router.get(['/h', '/h/*'], async (req, res, next) => {
     return res.status(404).render('notfound', { action: 'history' })
   }
 
-  pageArgs.tags = _.get(page, 'tags', [])
+  const ruleArgs = pageHelper.getPageRuleArgs(pageArgs, page)
 
-  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, pageArgs)
+  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, ruleArgs)
 
   if (!effectivePermissions.history.read) {
     _.set(res.locals, 'pageMeta.title', 'Unauthorized')
@@ -341,14 +341,14 @@ router.get(['/s', '/s/*'], async (req, res, next) => {
     isPrivate: false
   })
 
-  pageArgs.tags = _.get(page, 'tags', [])
+  const ruleArgs = pageHelper.getPageRuleArgs(pageArgs, page)
 
   if (WIKI.config.lang.namespacing && !pageArgs.explicitLocale) {
     return res.redirect(`/s/${pageArgs.locale}/${pageArgs.path}`)
   }
 
   // -> Effective Permissions
-  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, pageArgs)
+  const effectivePermissions = WIKI.auth.getEffectivePermissions(req, ruleArgs)
 
   _.set(res, 'locals.siteConfig.lang', pageArgs.locale)
   _.set(res, 'locals.siteConfig.rtl', req.i18n.dir() === 'rtl')
@@ -455,10 +455,10 @@ router.get('/*', async (req, res, next) => {
         userId: req.user.id,
         isPrivate: false
       })
-      pageArgs.tags = _.get(page, 'tags', [])
+      const ruleArgs = pageHelper.getPageRuleArgs(pageArgs, page)
 
       // -> Effective Permissions
-      const effectivePermissions = WIKI.auth.getEffectivePermissions(req, pageArgs)
+      const effectivePermissions = WIKI.auth.getEffectivePermissions(req, ruleArgs)
 
       // -> Check User Access
       if (!effectivePermissions.pages.read) {
