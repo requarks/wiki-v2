@@ -28,7 +28,7 @@
           v-divider.mt-4
           v-subheader.pl-2: strong.indigo--text {{$t('admin:api.newKeyPermissionScopes')}}
           v-list.pl-8(nav)
-            v-list-item-group(v-model='fullAccess')
+            v-list-item-group(v-if='canGrantFullAccess', v-model='fullAccess')
               v-list-item(
                 :value='true'
                 active-class='indigo--text'
@@ -43,7 +43,7 @@
                     )
                   v-list-item-content
                     v-list-item-title {{$t('admin:api.newKeyFullAccess')}}
-            v-divider.mt-3
+            v-divider.mt-3(v-if='canGrantFullAccess')
             v-subheader.caption.indigo--text {{$t('admin:api.newKeyGroupPermissions')}}
             v-list-item
               v-select(
@@ -95,6 +95,7 @@
 <script>
 import _ from 'lodash'
 import gql from 'graphql-tag'
+import { get } from 'vuex-pathify'
 
 import groupsQuery from 'gql/admin/users/users-query-groups.gql'
 
@@ -118,6 +119,10 @@ export default {
     }
   },
   computed: {
+    permissions: get('user/permissions'),
+    canGrantFullAccess() {
+      return _.includes(this.permissions, 'manage:system')
+    },
     isShown: {
       get() { return this.value },
       set(val) { this.$emit('input', val) }
@@ -135,6 +140,9 @@ export default {
   watch: {
     value (newValue, oldValue) {
       if (newValue) {
+        if (!this.canGrantFullAccess) {
+          this.fullAccess = false
+        }
         setTimeout(() => {
           this.$refs.keyNameInput.focus()
         }, 400)

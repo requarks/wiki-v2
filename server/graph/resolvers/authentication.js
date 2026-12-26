@@ -79,6 +79,18 @@ module.exports = {
      */
     async createApiKey (obj, args, context) {
       try {
+        let group = null
+        if (!args.fullAccess) {
+          group = args.group ? await WIKI.models.groups.query().findById(args.group) : null
+          if (!group) {
+            throw new Error('Invalid Group ID')
+          }
+        }
+
+        if (!WIKI.auth.checkCreateApiKeyAccess(context.req.user, { fullAccess: args.fullAccess, group })) {
+          throw new Error('You are not authorized to create an API key with full access or for an administrative group.')
+        }
+
         const key = await WIKI.models.apiKeys.createNewKey(args)
         await WIKI.auth.reloadApiKeys()
         WIKI.events.outbound.emit('reloadApiKeys')

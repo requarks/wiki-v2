@@ -196,7 +196,7 @@ export default {
             },
             {
               permission: 'manage:api',
-              hint: 'Can generate and revoke API keys',
+              hint: 'Can generate and revoke API keys. Cannot generate keys with full access or for groups with the manage:system permission. Requires manage:groups to generate keys for other administrative groups',
               warning: true,
               restrictedForSystem: true,
               disabled: false

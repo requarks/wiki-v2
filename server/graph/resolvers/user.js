@@ -25,6 +25,21 @@ const revokeTargetSessions = targetId => {
   WIKI.events.outbound.emit('addAuthRevoke', { id: targetId, kind: 'u' })
 }
 
+/**
+ * Ensure the requester is an actual logged in user, not a guest or an API key.
+ *
+ * API key requests use the ID of the root administrator, so they must never
+ * reach operations acting on "the current user".
+ */
+const assertIsActualUser = requester => {
+  if (!requester || requester.id < 1 || requester.id === 2) {
+    throw new WIKI.Error.AuthRequired()
+  }
+  if (requester.isApiKey) {
+    throw new Error('This operation is not available when using an API key.')
+  }
+}
+
 module.exports = {
   Query: {
     async users() { return {} }
@@ -57,9 +72,7 @@ module.exports = {
       return usr
     },
     async profile (obj, args, context, info) {
-      if (!context.req.user || context.req.user.id < 1 || context.req.user.id === 2) {
-        throw new WIKI.Error.AuthRequired()
-      }
+      assertIsActualUser(context.req.user)
       const usr = await WIKI.models.users.query().findById(context.req.user.id)
       if (!usr.isActive) {
         throw new WIKI.Error.AuthAccountBanned()
@@ -221,9 +234,7 @@ module.exports = {
     },
     async updateProfile (obj, args, context) {
       try {
-        if (!context.req.user || context.req.user.id < 1 || context.req.user.id === 2) {
-          throw new WIKI.Error.AuthRequired()
-        }
+        assertIsActualUser(context.req.user)
         const usr = await WIKI.models.users.query().findById(context.req.user.id)
         if (!usr.isActive) {
           throw new WIKI.Error.AuthAccountBanned()
@@ -262,9 +273,7 @@ module.exports = {
     },
     async changePassword (obj, args, context) {
       try {
-        if (!context.req.user || context.req.user.id < 1 || context.req.user.id === 2) {
-          throw new WIKI.Error.AuthRequired()
-        }
+        assertIsActualUser(context.req.user)
         const usr = await WIKI.models.users.query().findById(context.req.user.id)
         if (!usr.isActive) {
           throw new WIKI.Error.AuthAccountBanned()

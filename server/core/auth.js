@@ -183,6 +183,7 @@ module.exports = {
         } else if (_.includes(WIKI.auth.validApiKeys, user.api)) {
           req.user = {
             id: 1,
+            isApiKey: true,
             email: 'api@localhost',
             name: 'API',
             pictureUrl: null,
@@ -358,6 +359,47 @@ module.exports = {
 
       return true
     })
+  },
+
+  /**
+   * Check if user (requester) can create an API key with the requested scope
+   *
+   * An API key inherits all permissions of its group, so a delegated API manager
+   * must not be able to issue a key holding higher privileges than intended.
+   *
+   * @param {User} requester The user attempting to create the API key
+   * @param {Object} scope Requested scope
+   * @param {Boolean} scope.fullAccess Whether the key has full access (Administrators group)
+   * @param {Object} scope.group The group the key is limited to, when not using full access
+   * @returns {Boolean}
+   */
+  checkCreateApiKeyAccess(requester, { fullAccess = false, group = null } = {}) {
+    const requesterPermissions = requester.permissions ? requester.permissions : requester.getGlobalPermissions()
+
+    // System Admin
+    if (requesterPermissions.includes('manage:system')) {
+      return true
+    }
+
+    // Ensure API management permission
+    if (!requesterPermissions.includes('manage:api')) {
+      return false
+    }
+
+    // Full access and the Administrators group are reserved to system admins
+    if (fullAccess || !group || group.id === 1 || group.permissions.includes('manage:system')) {
+      return false
+    }
+
+    // Check group for administrative permissions
+    if (group.permissions.some(p => {
+      const permType = _.last(p.split(':'))
+      return ['users', 'groups', 'navigation', 'theme', 'api'].includes(permType)
+    }) && !requesterPermissions.includes('manage:groups')) {
+      return false
+    }
+
+    return true
   },
 
   /**
